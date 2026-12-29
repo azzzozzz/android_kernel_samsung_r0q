@@ -1,0 +1,48 @@
+name: Import pinned r0q sources
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import.yml']
+permissions:
+  contents: write
+jobs:
+  source:
+    if: github.repository == 'azzzozzz/android_kernel_samsung_r0q' && github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Import and verify
+        run: |
+          set -euo pipefail
+          test ! -e linux
+          k=496f23f93e29591439fa4ca087b1011bb143cae2
+          next=4c706b5938665866ebe16944a481a7b91e3396af
+          git fetch --no-tags --depth=1 https://github.com/BruhDudeWew/android_kernel_samsung_r0q.git "$k"
+          test "$(git rev-parse FETCH_HEAD)" = "$k"
+          git read-tree --prefix=linux/ -u "$k"
+          python3 verify.py source linux
+          git update-index --force-remove linux/KernelSU
+          git rm -f linux/.gitmodules
+          git submodule add https://github.com/KernelSU-Next/KernelSU-Next.git KernelSU-Next
+          git -C KernelSU-Next checkout --detach "$next"
+          test "$(git -C KernelSU-Next rev-parse v3.4.2^{commit})" = "$next"
+          git add KernelSU-Next
+          test -L linux/drivers/kernelsu
+          ln -sfn ../../KernelSU-Next/kernel linux/drivers/kernelsu
+          git add linux/drivers/kernelsu
+          git apply --index --directory=linux close-range.patch
+          git apply --index --directory=linux ipc-layout.patch
+          git mv r0q_a17_defconfig linux/arch/arm64/configs/
+          bash build.sh prepare
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -qm 'Import FYG1 Linux 5.10.226 with r0q Android 17 fixes and KernelSU Next v3.4.2'
+      - name: Publish to this private repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git push origin HEAD:refs/heads/main

@@ -1,0 +1,85 @@
+--- a/fs/file.c
++++ b/fs/file.c
+@@ -17,6 +17,7 @@
+ #include <linux/file.h>
+ #include <linux/fdtable.h>
+ #include <linux/bitops.h>
++#include <linux/bitmap.h>
+ #include <linux/spinlock.h>
+ #include <linux/rcupdate.h>
+ #include <linux/close_range.h>
+@@ -705,9 +706,10 @@
+  *
+  * @fd:     starting file descriptor to close
+  * @max_fd: last file descriptor to close
+- *
+- * This closes a range of file descriptors. All file descriptors
+- * from @fd up to and including @max_fd are closed.
++ * @flags: CLOSE_RANGE_UNSHARE and/or CLOSE_RANGE_CLOEXEC
++ *
++ * The range is inclusive. CLOSE_RANGE_CLOEXEC keeps descriptors open
++ * and marks them for closing at the next successful exec.
+  */
+ int __close_range(unsigned fd, unsigned max_fd, unsigned int flags)
+ {
+@@ -715,7 +717,7 @@
+ 	struct task_struct *me = current;
+ 	struct files_struct *cur_fds = me->files, *fds = NULL;
+ 
+-	if (flags & ~CLOSE_RANGE_UNSHARE)
++	if (flags & ~(CLOSE_RANGE_UNSHARE | CLOSE_RANGE_CLOEXEC))
+ 		return -EINVAL;
+ 
+ 	if (fd > max_fd)
+@@ -737,7 +739,8 @@
+ 		 * we're closing everything so only copy all file descriptors
+ 		 * beneath the lowest file descriptor.
+ 		 */
+-		if (max_fd >= cur_max)
++		/* Marking for exec needs a full copy, including the range. */
++		if (!(flags & CLOSE_RANGE_CLOEXEC) && max_fd >= cur_max)
+ 			max_unshare_fds = fd;
+ 
+ 		ret = unshare_fd(CLONE_FILES, max_unshare_fds, &fds);
+@@ -752,6 +755,22 @@
+ 			swap(cur_fds, fds);
+ 	}
+ 
++	if (flags & CLOSE_RANGE_CLOEXEC) {
++		struct fdtable *fdt;
++
++		/* Re-read the private table under its lock before clamping.
++		 * Avoid max_fd + 1 overflow when userspace passes UINT_MAX.
++		 */
++		spin_lock(&cur_fds->file_lock);
++		fdt = files_fdtable(cur_fds);
++		if (fd < fdt->max_fds) {
++			max_fd = min(max_fd, fdt->max_fds - 1);
++			bitmap_set(fdt->close_on_exec, fd, max_fd - fd + 1);
++		}
++		spin_unlock(&cur_fds->file_lock);
++		goto install;
++	}
++
+ 	max_fd = min(max_fd, cur_max);
+ 	while (fd <= max_fd) {
+ 		struct file *file;
+@@ -764,6 +783,7 @@
+ 		cond_resched();
+ 	}
+ 
++install:
+ 	if (fds) {
+ 		/*
+ 		 * We're done closing the files we were supposed to. Time to install
+--- a/include/uapi/linux/close_range.h
++++ b/include/uapi/linux/close_range.h
+@@ -5,5 +5,8 @@
+ /* Unshare the file descriptor table before closing file descriptors. */
+ #define CLOSE_RANGE_UNSHARE	(1U << 1)
+ 
++/* Mark descriptors close-on-exec without closing them immediately. */
++#define CLOSE_RANGE_CLOEXEC	(1U << 2)
++
+ #endif /* _UAPI_LINUX_CLOSE_RANGE_H */
+ 
