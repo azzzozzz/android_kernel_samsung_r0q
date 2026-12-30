@@ -1,0 +1,15 @@
+{
+  "device": "Samsung Galaxy S22 Snapdragon SM-S901E (r0q)",
+  "kernel_release": "5.10.276-r0q-a17",
+  "original_repository_head": "7804e78a69b61a998f97fb5fe859da10a314c3fb",
+  "samsung_base": "496f23f93e29591439fa4ca087b1011bb143cae2",
+  "android_common_merge_base": "bfa0f472d51916b6c6b6e06afb0293fcbe807fcb",
+  "android_common_target": "1a83dacb829f807df81b2883709da2005a4d72e5",
+  "android_common_url": "https://android.googlesource.com/kernel/common",
+  "bakasu_commit": "177b01445693d697d8d0bfb03b9a07debbdd9053",
+  "bakasu_url": "https://github.com/Baka-SU/BakaSU",
+  "susfs_commit": "276b2328194da6700bf4df0475d9a6ea76032934",
+  "susfs_version": "2.4.0",
+  "susfs_url": "https://gitlab.com/simonpunk/susfs4ksu",
+  "toolchain": "Android clang r416183b (7284624)"
+}

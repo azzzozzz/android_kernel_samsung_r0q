@@ -9,10 +9,10 @@ root=Path(name)
 if mode=='source':
     for filename,digest in json.loads((home/'source-hashes.json').read_text()).items():
         require(hashlib.sha256((root/filename).read_bytes()).hexdigest()==digest,'Unexpected source: '+filename)
-    print('FYG1 source inputs verified')
+    print('Pinned source inputs verified')
 elif mode=='config':
     cfg=set(root.read_text().splitlines())
-    for k in ('ARM64 KPROBES KSU MODULES MODVERSIONS CFI_CLANG ANDROID_BINDER_IPC ANDROID_BINDERFS ANDROID_VENDOR_HOOKS ANDROID_KABI_RESERVE BPF_SYSCALL BPF_JIT FS_ENCRYPTION FS_ENCRYPTION_INLINE_CRYPT BLK_INLINE_ENCRYPTION F2FS_FS EXT4_FS EROFS_FS SECURITY_SELINUX TMPFS_XATTR IKCONFIG').split():
+    for k in ('ARM64 KPROBES KSU KSU_SUSFS MODULES MODVERSIONS CFI_CLANG ANDROID_BINDER_IPC ANDROID_BINDERFS ANDROID_VENDOR_HOOKS ANDROID_KABI_RESERVE BPF_SYSCALL BPF_JIT FS_ENCRYPTION FS_ENCRYPTION_INLINE_CRYPT BLK_INLINE_ENCRYPTION F2FS_FS EXT4_FS EROFS_FS SECURITY_SELINUX TMPFS_XATTR IKCONFIG').split():
         require('CONFIG_'+k+'=y' in cfg,'Missing CONFIG_'+k)
     for k in ('CONFIG_LOCALVERSION="-r0q-a17"','CONFIG_UNUSED_KSYMS_WHITELIST="abi_symbollist.raw"'):
         require(k in cfg,'Config drift: '+k)

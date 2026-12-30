@@ -1,4 +1,4 @@
-name: r0q Android 17 kernel
+name: r0q BakaSU SUSFS kernel
 on:
   workflow_dispatch:
 permissions:
@@ -21,7 +21,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential bc bison flex libelf-dev libssl-dev libncurses5 libtinfo5 binutils-aarch64-linux-gnu liblz4-tool zstd cpio dwarves rsync
-      - name: Check integrated patches and test
+      - name: Check source configuration and regression tests
         run: bash build.sh prepare
       - name: Fetch Android Clang 12 and verify the AOSP tree
         run: bash ci/clang.sh "$RUNNER_TEMP/android-clang"
@@ -34,7 +34,7 @@ jobs:
       - name: Upload checked build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: r0q-5.10.226-development-${{ github.run_number }}
+          name: r0q-5.10.276-bakasu-susfs-development-${{ github.run_number }}
           path: dist/
           if-no-files-found: error
           retention-days: 7
