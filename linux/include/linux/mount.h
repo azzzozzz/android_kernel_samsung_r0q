@@ -53,7 +53,7 @@ struct fs_context;
 
 #define MNT_INTERNAL_FLAGS (MNT_SHARED | MNT_WRITE_HOLD | MNT_INTERNAL | \
 			    MNT_DOOMED | MNT_SYNC_UMOUNT | MNT_MARKED | \
-			    MNT_CURSOR)
+			    MNT_CURSOR | MNT_UMOUNT)
 
 #define MNT_INTERNAL	0x4000
 
@@ -77,11 +77,7 @@ struct vfsmount {
 	ANDROID_KABI_RESERVE(1);
 	ANDROID_KABI_RESERVE(2);
 	ANDROID_KABI_RESERVE(3);
-#ifdef CONFIG_KSU_SUSFS
-	ANDROID_KABI_USE(4, u64 susfs_mnt_id_backup);
-#else
 	ANDROID_KABI_RESERVE(4);
-#endif
 } __randomize_layout;
 
 #ifdef CONFIG_KDP_NS
