@@ -1,2 +1,5 @@
 /work/
 /dist/
+
+# Python build helpers
+__pycache__/
